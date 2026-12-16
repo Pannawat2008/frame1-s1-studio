@@ -6,11 +6,15 @@ use axum::{
     Json, Router,
 };
 use frame_core::export::{
-    bom_to_csv, frame_to_binary_stl, mesh_to_binary_stl, part_to_blueprint_svg, profile_to_dxf_r12,
+    bom_to_csv, frame_connector_plate_stl, frame_to_binary_stl, mesh_to_binary_stl,
+    part_to_blueprint_svg, profile_to_dxf_r12,
 };
+use frame_core::fdm::FdmSettings;
 use frame_core::frame::{build_frame, FrameConfig};
 use frame_core::mechanics::{all_materials, analyze_beam, MaterialId, SupportCondition};
-use frame_core::parts::{catalog, generate_part_mesh, PartId, PartParams};
+use frame_core::parts::{
+    audit_part_fdm, catalog, generate_part_mesh, generate_print_ready_mesh, PartId, PartParams,
+};
 use frame_core::profile::profile_metadata;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -94,8 +98,11 @@ pub fn create_router(cad_step_dir: PathBuf) -> Router {
         .route("/api/frame/build", post(post_frame_build))
         .route("/api/frame/bom.csv", post(post_frame_bom_csv))
         .route("/api/frame/export.stl", post(post_frame_stl))
+        .route("/api/frame/print-plate.stl", post(post_frame_print_plate_stl))
         .route("/api/analysis/beam", post(post_beam_analysis))
         .route("/api/parts/{id}/stl", get(get_part_stl))
+        .route("/api/parts/{id}/print.stl", get(get_part_print_stl))
+        .route("/api/parts/{id}/fdm", get(get_part_fdm))
         .route("/api/parts/{id}/dxf", get(get_part_dxf))
         .route("/api/parts/{id}/blueprint.svg", get(get_part_blueprint_svg))
         .route("/api/parts/{id}/step", get(get_part_step))
@@ -161,6 +168,18 @@ async fn post_frame_stl(Json(cfg): Json<FrameConfig>) -> impl IntoResponse {
     )
 }
 
+async fn post_frame_print_plate_stl(Json(cfg): Json<FrameConfig>) -> impl IntoResponse {
+    let stl = frame_connector_plate_stl(&cfg);
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "model/stl"),
+            (header::CONTENT_DISPOSITION, "attachment; filename=\"frame1-s1-connector-plate.stl\""),
+        ],
+        stl,
+    )
+}
+
 async fn post_beam_analysis(Json(q): Json<BeamQuery>) -> impl IntoResponse {
     Json(analyze_beam(q.span_mm, q.load_n, q.material, q.support))
 }
@@ -184,6 +203,38 @@ async fn get_part_stl(
         stl,
     )
         .into_response()
+}
+
+async fn get_part_print_stl(
+    Path(id): Path<String>,
+    Query(q): Query<PartQueryParams>,
+) -> impl IntoResponse {
+    let Some(part_id) = PartId::from_str_id(&id) else {
+        return (StatusCode::NOT_FOUND, "Unknown part id").into_response();
+    };
+    let mesh = generate_print_ready_mesh(part_id, &q.into_part_params());
+    let stl = mesh_to_binary_stl(&mesh);
+    let disp = format!("attachment; filename=\"{}_print_ready.stl\"", id);
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "model/stl".to_string()),
+            (header::CONTENT_DISPOSITION, disp),
+        ],
+        stl,
+    )
+        .into_response()
+}
+
+async fn get_part_fdm(
+    Path(id): Path<String>,
+    Query(q): Query<PartQueryParams>,
+) -> impl IntoResponse {
+    let Some(part_id) = PartId::from_str_id(&id) else {
+        return (StatusCode::NOT_FOUND, "Unknown part id").into_response();
+    };
+    let audit = audit_part_fdm(part_id, &q.into_part_params(), &FdmSettings::default());
+    Json(audit).into_response()
 }
 
 async fn get_part_dxf(Path(id): Path<String>) -> impl IntoResponse {

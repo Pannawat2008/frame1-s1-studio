@@ -1,12 +1,16 @@
 import initWasm, {
   analyze_beam_json,
+  audit_part_fdm_json,
   build_frame_json,
   export_bom_csv,
+  export_connector_plate_stl,
   export_frame_stl,
   export_part_blueprint_svg,
+  export_part_print_stl,
   export_part_stl,
   export_profile_dxf,
   generate_part_mesh_json,
+  generate_part_print_mesh_json,
   get_catalog_json,
   get_preset_config_json,
 } from "../wasm/frame_wasm";
@@ -15,6 +19,7 @@ export type PartId =
   | "profile_beam"
   | "corner_l_90"
   | "corner_cube_3way"
+  | "diamond_key_pin"
   | "joiner_inline_t"
   | "tnut_narrow"
   | "end_cap"
@@ -37,6 +42,44 @@ export interface PartParams {
   clearance_mm: number;
   thread: string;
   variant: string;
+}
+
+export interface FdmSettings {
+  nozzle_mm: number;
+  layer_height_mm: number;
+  wall_loops: number;
+  infill_pct: number;
+  material_density_g_cm3: number;
+  filament_dia_mm: number;
+  cost_per_kg_usd: number;
+}
+
+export interface FdmPrintAudit {
+  support_free: boolean;
+  max_overhang_deg: number;
+  unsupported_overhang_area_mm2: number;
+  bed_contact_area_mm2: number;
+  solid_volume_mm3: number;
+  surface_area_mm2: number;
+  effective_filament_volume_mm3: number;
+  filament_mass_g: number;
+  filament_length_m: number;
+  estimated_print_min: number;
+  support_waste_g: number;
+  estimated_cost_usd: number;
+  orientation_note: string;
+  slicer_tip: string;
+}
+
+export interface FrameFdmSummary {
+  connector_parts_count: number;
+  connector_filament_g: number;
+  connector_filament_m: number;
+  connector_print_min: number;
+  beams_filament_g: number;
+  support_waste_g: number;
+  all_connectors_support_free: boolean;
+  slicer_note: string;
 }
 
 export interface ProfileMetadata {
@@ -77,6 +120,8 @@ export interface CatalogEntry {
   summary: string;
   step_file: string;
   mating_interface: string;
+  fdm_orientation: string;
+  fdm_slicer_tip: string;
   supports_length: boolean;
   supports_clearance: boolean;
   supports_thread: boolean;
@@ -182,6 +227,7 @@ export interface FrameAssembly {
   total_beam_mass_kg: number;
   estimated_total_mass_kg: number;
   governing_beam_analysis: BeamAnalysis;
+  fdm_summary: FrameFdmSummary;
 }
 
 let wasmReady: Promise<void> | null = null;
@@ -227,14 +273,50 @@ export async function generatePartMesh(partId: PartId, params: PartParams): Prom
   return JSON.parse(generate_part_mesh_json(partId, JSON.stringify(params))) as MeshData;
 }
 
+export async function generatePartPrintMesh(partId: PartId, params: PartParams): Promise<MeshData> {
+  await ensureWasmReady();
+  return JSON.parse(generate_part_print_mesh_json(partId, JSON.stringify(params))) as MeshData;
+}
+
+export async function auditPartFdm(
+  partId: PartId,
+  params: PartParams,
+  settings: Partial<FdmSettings> = {}
+): Promise<FdmPrintAudit> {
+  await ensureWasmReady();
+  const full: FdmSettings = {
+    nozzle_mm: 0.4,
+    layer_height_mm: 0.2,
+    wall_loops: 3,
+    infill_pct: 20,
+    material_density_g_cm3: 1.27,
+    filament_dia_mm: 1.75,
+    cost_per_kg_usd: 22.0,
+    ...settings,
+  };
+  return JSON.parse(
+    audit_part_fdm_json(partId, JSON.stringify(params), JSON.stringify(full))
+  ) as FdmPrintAudit;
+}
+
 export async function exportPartStlBytes(partId: PartId, params: PartParams): Promise<Uint8Array> {
   await ensureWasmReady();
   return export_part_stl(partId, JSON.stringify(params));
 }
 
+export async function exportPartPrintStlBytes(partId: PartId, params: PartParams): Promise<Uint8Array> {
+  await ensureWasmReady();
+  return export_part_print_stl(partId, JSON.stringify(params));
+}
+
 export async function exportFrameStlBytes(config: FrameConfig): Promise<Uint8Array> {
   await ensureWasmReady();
   return export_frame_stl(JSON.stringify(config));
+}
+
+export async function exportConnectorPlateStlBytes(config: FrameConfig): Promise<Uint8Array> {
+  await ensureWasmReady();
+  return export_connector_plate_stl(JSON.stringify(config));
 }
 
 export async function exportProfileDxfText(): Promise<string> {

@@ -21,12 +21,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 8204.8338,
-    "faces": 32,
+    "volume_mm3": 6028.0,
+    "faces": 26,
     "bbox_mm": [
-      40.4,
-      18.0,
-      40.4
+      42.0,
+      16.0,
+      21.0
     ]
   },
   {
@@ -36,12 +36,27 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 8015.9334,
-    "faces": 25,
+    "volume_mm3": 6716.0867,
+    "faces": 34,
     "bbox_mm": [
-      30.0,
-      30.0,
-      30.0
+      20.0,
+      20.0,
+      20.0
+    ]
+  },
+  {
+    "name": "diamond_key_pin",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\diamond_key_pin.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\diamond_key_pin.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 315.7143,
+    "faces": 10,
+    "bbox_mm": [
+      22.0,
+      3.802,
+      3.802
     ]
   },
   {
@@ -51,12 +66,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 1383.3129,
+    "volume_mm3": 1298.5008,
     "faces": 32,
     "bbox_mm": [
       48.0,
-      28.925,
-      4.45
+      28.9,
+      4.2
     ]
   },
   {
@@ -66,12 +81,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 928.382,
+    "volume_mm3": 871.3232,
     "faces": 14,
     "bbox_mm": [
       48.0,
-      5.85,
-      4.45
+      5.8,
+      4.2
     ]
   },
   {
@@ -81,12 +96,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 140.107,
+    "volume_mm3": 132.2513,
     "faces": 16,
     "bbox_mm": [
       10.0,
-      5.85,
-      4.45
+      5.8,
+      4.2
     ]
   },
   {
@@ -96,12 +111,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 115.2709,
+    "volume_mm3": 108.9974,
     "faces": 19,
     "bbox_mm": [
       10.0,
-      5.85,
-      4.45
+      5.8,
+      4.2
     ]
   },
   {
@@ -111,12 +126,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 1457.6027,
-    "faces": 35,
+    "volume_mm3": 1160.6732,
+    "faces": 39,
     "bbox_mm": [
       20.0,
       20.0,
-      11.0
+      10.4
     ]
   },
   {
@@ -126,12 +141,12 @@
     "is_valid": true,
     "is_closed": true,
     "check_errors": [],
-    "volume_mm3": 11469.9387,
-    "faces": 28,
+    "volume_mm3": 6546.864,
+    "faces": 44,
     "bbox_mm": [
-      44.0,
-      44.0,
-      21.0
+      43.0,
+      43.0,
+      20.0
     ]
   }
 ]

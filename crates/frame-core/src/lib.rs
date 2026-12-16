@@ -1,4 +1,5 @@
 pub mod export;
+pub mod fdm;
 pub mod frame;
 pub mod mechanics;
 pub mod mesh;
@@ -8,9 +9,10 @@ pub mod profile;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frame::{build_frame, FrameConfig, FramePreset};
+    use crate::fdm::FdmSettings;
+    use crate::frame::{build_connector_print_plate_mesh, build_frame, FrameConfig, FramePreset};
     use crate::mechanics::{analyze_beam, MaterialId, SupportCondition};
-    use crate::parts::{catalog, generate_part_mesh, PartId, PartParams};
+    use crate::parts::{audit_part_fdm, catalog, generate_part_mesh, generate_print_ready_mesh, PartId, PartParams};
 
     #[test]
     fn profile_polygon_is_closed_and_matches_occt_area() {
@@ -27,9 +29,9 @@ mod tests {
     }
 
     #[test]
-    fn all_seven_parts_generate_nonempty_positive_volume_stls() {
+    fn all_eight_parts_generate_nonempty_positive_volume_stls() {
         let cat = catalog();
-        assert_eq!(cat.len(), 7);
+        assert_eq!(cat.len(), 8);
         for id in PartId::all() {
             let serialized = serde_json::to_string(&id).unwrap();
             assert_eq!(serialized, format!("\"{}\"", id.as_str()));
@@ -43,6 +45,56 @@ mod tests {
             let svg = export::part_to_blueprint_svg(id, &params);
             assert!(svg.contains("<svg") && svg.contains("</svg>"));
         }
+    }
+
+    #[test]
+    fn all_eight_parts_are_zero_support_fdm_printable() {
+        let settings = FdmSettings::default();
+        for id in PartId::all() {
+            let params = PartParams::default();
+            let pm = generate_print_ready_mesh(id, &params);
+            let (bb_min, _) = pm.bounding_box();
+            assert!(bb_min[2].abs() < 0.02, "{:?} must sit on Z=0 build plate", id);
+            let audit = audit_part_fdm(id, &params, &settings);
+            assert!(
+                audit.support_free,
+                "{:?} requires supports! unsupported_area={:.3} mm^2, max_overhang={:.2} deg",
+                id, audit.unsupported_overhang_area_mm2, audit.max_overhang_deg
+            );
+            assert!(
+                audit.unsupported_overhang_area_mm2 < 0.01,
+                "{:?} has unsupported overhang area {}",
+                id,
+                audit.unsupported_overhang_area_mm2
+            );
+            assert!(
+                audit.max_overhang_deg <= 46.0,
+                "{:?} max_overhang_deg {} > 46 deg",
+                id,
+                audit.max_overhang_deg
+            );
+            assert!(
+                audit.bed_contact_area_mm2 > 20.0,
+                "{:?} bed_contact_area_mm2 {} too small",
+                id,
+                audit.bed_contact_area_mm2
+            );
+            assert!(audit.filament_mass_g > 0.1);
+            assert_eq!(audit.support_waste_g, 0.0);
+        }
+    }
+
+    #[test]
+    fn connector_print_plate_is_flat_and_zero_support() {
+        let cfg = FrameConfig::from_preset(FramePreset::PortalGantry);
+        let (plate, audit) = build_connector_print_plate_mesh(&cfg);
+        assert!(plate.triangle_count() > 500);
+        let (bb_min, _) = plate.bounding_box();
+        assert!(bb_min[2] >= -0.02);
+        assert!(audit.support_free);
+        assert_eq!(audit.support_waste_g, 0.0);
+        let stl = export::frame_connector_plate_stl(&cfg);
+        assert!(stl.len() > 84);
     }
 
     #[test]
@@ -77,6 +129,8 @@ mod tests {
             assert!(!asm.instances.is_empty());
             assert!(!asm.cut_list.is_empty());
             assert!(!asm.bom.is_empty());
+            assert!(asm.fdm_summary.all_connectors_support_free);
+            assert_eq!(asm.fdm_summary.support_waste_g, 0.0);
             assert!(asm.total_beam_length_m > 0.5);
             let csv = export::bom_to_csv(&asm);
             assert!(csv.contains("Part Code,Name,Category"));

@@ -1,4 +1,4 @@
-use crate::frame::{build_frame, FrameAssembly, FrameConfig};
+use crate::frame::{build_connector_print_plate_mesh, build_frame, FrameAssembly, FrameConfig};
 use crate::mesh::Mesh;
 use crate::parts::{PartId, PartParams};
 use crate::profile;
@@ -55,6 +55,12 @@ pub fn frame_to_binary_stl(config: &FrameConfig) -> Vec<u8> {
         }
     }
     mesh_to_binary_stl(&merged)
+}
+
+/// Packs all connectors, key pins, T-nuts, feet, and caps for `config` flat on Z=0 into one print-plate binary STL.
+pub fn frame_connector_plate_stl(config: &FrameConfig) -> Vec<u8> {
+    let (plate, _) = build_connector_print_plate_mesh(config);
+    mesh_to_binary_stl(&plate)
 }
 
 /// Exports 1:1 CAD-ready ASCII R12 DXF of the exact Frame1-S1 cross-section (40 lines + 12 arcs + 2 centerlines).
@@ -193,21 +199,38 @@ pub fn part_to_blueprint_svg(part_id: PartId, params: &PartParams) -> String {
             )
         }
         PartId::CornerCube3Way => {
-            let tenon = profile::BORE_ACROSS_FLATS_MM - cl;
+            let sock = profile::BORE_ACROSS_FLATS_MM + (cl * 0.35).clamp(0.04, 0.14);
             let g = format!(
                 r##"<rect x="170" y="150" width="140" height="140" rx="35" fill="#E6F2F8" stroke="#0F172A" stroke-width="2.2"/>
-                   <polygon points="310,220 380,195 380,245" fill="#DCEAF5" stroke="#0F172A" stroke-width="1.8"/>
-                   <polygon points="240,150 215,80 265,80" fill="#DCEAF5" stroke="#0F172A" stroke-width="1.8"/>
-                   <polygon points="240,192 268,220 240,248 212,220" fill="#CBD5E1" stroke="#0F172A" stroke-width="1.8"/>
-                   <text x="240" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">20.00 x 20.00 x 20.00 mm HUB (R5.0)</text>
-                   <text x="490" y="224" text-anchor="start" font-size="13" font-weight="700" fill="#1D4ED8">3x KEYED TENONS: {tenon:.2} mm SQ (10 mm LONG)</text>"##
+                   <polygon points="240,192 268,220 240,248 212,220" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+                   <polygon points="310,192 310,248 282,220" fill="#DCEAF5" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="5,3"/>
+                   <text x="240" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">20.00 x 20.00 x 20.00 mm HOLLOW HUB (R5.0)</text>
+                   <text x="360" y="224" text-anchor="start" font-size="13" font-weight="700" fill="#1D4ED8">3x 45-DEG DIAMOND SOCKETS: {sock:.2} mm (ZERO SUPPORTS)</text>"##
             );
             (
-                "3-WAY XYZ KEYED CUBE CORNER".to_string(),
+                "3-WAY XYZ HOLLOW DIAMOND HUB (ZERO-SUPPORT FDM)".to_string(),
                 vec![
-                    "Hub: 20.00 x 20.00 x 20.00 mm (R5.00)".to_string(),
-                    format!("Keyed Tenons (3-axis): {tenon:.2} x {tenon:.2} mm (45-deg)"),
-                    format!("Fit Clearance: {cl:.2} mm vs 4.002 mm bore"),
+                    "Hub: 20.00 x 20.00 x 20.00 mm (R5.00), flat on Z=0".to_string(),
+                    format!("3x Orthogonal 45-deg Diamond Sockets: {sock:.2} mm (max overhang 45 deg)"),
+                    "Mates with 3x Keyed 4x4 Diamond Coupling Pins (~38% less filament)".to_string(),
+                ],
+                g,
+            )
+        }
+        PartId::DiamondKeyPin => {
+            let side = (profile::BORE_ACROSS_FLATS_MM - cl).max(3.1);
+            let len = params.length_mm.clamp(12.0, 60.0);
+            let g = format!(
+                r##"<polygon points="150,200 164,186 436,186 450,200 450,240 436,254 164,254 150,240" fill="#E6F2F8" stroke="#0F172A" stroke-width="2.2"/>
+                   <rect x="520" y="186" width="68" height="68" fill="#E6F2F8" stroke="#0F172A" stroke-width="2.2"/>
+                   <text x="300" y="298" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">FLAT ON BED: {len:.1} mm LENGTH | {side:.2} x {side:.2} mm SECTION</text>"##
+            );
+            (
+                format!("KEYED 4x4 DIAMOND COUPLING PIN (L = {len:.1} mm)"),
+                vec![
+                    format!("Cross-Section: {side:.2} x {side:.2} mm (0.55 mm lead-in chamfers)"),
+                    format!("Length: {len:.1} mm | Print flat on Z=0 for longitudinal strength"),
+                    "Zero supports (0-deg walls), ~0.4 g PETG/PLA filament".to_string(),
                 ],
                 g,
             )

@@ -140,9 +140,15 @@ export const BlueprintDocs: React.FC<BlueprintDocsProps> = ({ catalog, axumConne
               </tr>
               <tr>
                 <td>
-                  <code>GET /api/parts/{"{id}"}/{"{stl|dxf|step|blueprint.svg}"}</code>
+                  <code>POST /api/frame/print-plate.stl</code>
                 </td>
-                <td>Parametric CAD & blueprint stream per connector</td>
+                <td>Auto-packed zero-support FDM connector plate STL</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET /api/parts/{"{id}"}/{"{stl|print.stl|fdm|dxf|step|blueprint.svg}"}</code>
+                </td>
+                <td>Parametric CAD, FDM audit &amp; blueprint stream per part</td>
               </tr>
             </tbody>
           </table>

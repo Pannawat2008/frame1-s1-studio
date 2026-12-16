@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Download, Layers, Sliders, Wrench } from "lucide-react";
+import { Download, Layers, Printer, Sliders, Wrench } from "lucide-react";
 import {
   buildFrame,
   CatalogBundle,
   CornerStyle,
   exportBomCsvText,
+  exportConnectorPlateStlBytes,
   exportFrameStlBytes,
   FrameAssembly,
   FrameConfig,
@@ -93,6 +94,20 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
     try {
       const bytes = await exportFrameStlBytes(config);
       triggerDownload(bytes as unknown as BlobPart, `frame1-s1-${config.preset}.stl`, "model/stl");
+    } finally {
+      setBusyExport(false);
+    }
+  };
+
+  const handleDownloadConnectorPlate = async () => {
+    setBusyExport(true);
+    try {
+      const bytes = await exportConnectorPlateStlBytes(config);
+      triggerDownload(
+        bytes as unknown as BlobPart,
+        `frame1-s1-${config.preset}-fdm-connector-plate.stl`,
+        "model/stl"
+      );
     } finally {
       setBusyExport(false);
     }
@@ -363,10 +378,18 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
           <button
             className="btn btn-primary"
             disabled={busyExport}
+            onClick={handleDownloadConnectorPlate}
+          >
+            <Printer size={15} />
+            {busyExport ? "Packing Print Plate..." : "Download Connector Print Plate (.STL)"}
+          </button>
+          <button
+            className="btn"
+            disabled={busyExport}
             onClick={handleDownloadStl}
           >
             <Download size={15} />
-            {busyExport ? "Building Binary STL..." : "Download Full Frame (.STL)"}
+            Full 3D Frame Assembly (.STL)
           </button>
           <div className="btn-grid">
             <button className="btn" onClick={handleDownloadCsv}>
@@ -377,6 +400,36 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
               <Download size={14} />
               Config (.JSON)
             </button>
+          </div>
+        </div>
+
+        <div className="section-card">
+          <div className="section-title">
+            <span>FDM Print Budget (Zero Supports)</span>
+          </div>
+          <div className="kpi-grid">
+            <div className="kpi-box">
+              <div className="kpi-label">Connector Filament</div>
+              <div className="kpi-val">{assembly.fdm_summary.connector_filament_g.toFixed(1)} g</div>
+            </div>
+            <div className="kpi-box">
+              <div className="kpi-label">Support Waste</div>
+              <div className="kpi-val" style={{ color: "#34d399" }}>
+                {assembly.fdm_summary.support_waste_g.toFixed(1)} g
+              </div>
+            </div>
+            <div className="kpi-box">
+              <div className="kpi-label">Printed Parts</div>
+              <div className="kpi-val">{assembly.fdm_summary.connector_parts_count} pcs</div>
+            </div>
+            <div className="kpi-box">
+              <div className="kpi-label">Est. Plate Time</div>
+              <div className="kpi-val">{assembly.fdm_summary.connector_print_min.toFixed(0)} min</div>
+            </div>
+          </div>
+          <div style={{ fontSize: 11, color: "#94a3b8", lineHeight: 1.4 }}>
+            {assembly.fdm_summary.slicer_note} (Optional printed beams:{" "}
+            {assembly.fdm_summary.beams_filament_g.toFixed(0)} g PETG.)
           </div>
         </div>
 

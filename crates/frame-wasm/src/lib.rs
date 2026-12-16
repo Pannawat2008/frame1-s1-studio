@@ -1,9 +1,13 @@
 use frame_core::export::{
-    bom_to_csv, frame_to_binary_stl, mesh_to_binary_stl, part_to_blueprint_svg, profile_to_dxf_r12,
+    bom_to_csv, frame_connector_plate_stl, frame_to_binary_stl, mesh_to_binary_stl,
+    part_to_blueprint_svg, profile_to_dxf_r12,
 };
+use frame_core::fdm::FdmSettings;
 use frame_core::frame::{build_frame, FrameConfig, FramePreset};
 use frame_core::mechanics::{all_materials, analyze_beam, MaterialId, SupportCondition};
-use frame_core::parts::{catalog, generate_part_mesh, PartId, PartParams};
+use frame_core::parts::{
+    audit_part_fdm, catalog, generate_part_mesh, generate_print_ready_mesh, PartId, PartParams,
+};
 use frame_core::profile::profile_metadata;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -17,6 +21,14 @@ struct CatalogBundle {
 
 fn to_js_err<E: std::fmt::Display>(err: E) -> JsValue {
     JsValue::from_str(&err.to_string())
+}
+
+fn parse_part_params(params_json: &str) -> Result<PartParams, JsValue> {
+    if params_json.trim().is_empty() {
+        Ok(PartParams::default())
+    } else {
+        serde_json::from_str(params_json).map_err(to_js_err)
+    }
 }
 
 #[wasm_bindgen]
@@ -47,24 +59,49 @@ pub fn build_frame_json(config_json: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn generate_part_mesh_json(part_id: &str, params_json: &str) -> Result<String, JsValue> {
     let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
-    let params: PartParams = if params_json.trim().is_empty() {
-        PartParams::default()
-    } else {
-        serde_json::from_str(params_json).map_err(to_js_err)?
-    };
+    let params = parse_part_params(params_json)?;
     let mesh = generate_part_mesh(id, &params);
     serde_json::to_string(&mesh).map_err(to_js_err)
 }
 
 #[wasm_bindgen]
+pub fn generate_part_print_mesh_json(part_id: &str, params_json: &str) -> Result<String, JsValue> {
+    let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
+    let params = parse_part_params(params_json)?;
+    let mesh = generate_print_ready_mesh(id, &params);
+    serde_json::to_string(&mesh).map_err(to_js_err)
+}
+
+#[wasm_bindgen]
+pub fn audit_part_fdm_json(
+    part_id: &str,
+    params_json: &str,
+    settings_json: &str,
+) -> Result<String, JsValue> {
+    let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
+    let params = parse_part_params(params_json)?;
+    let settings: FdmSettings = if settings_json.trim().is_empty() {
+        FdmSettings::default()
+    } else {
+        serde_json::from_str(settings_json).map_err(to_js_err)?
+    };
+    let audit = audit_part_fdm(id, &params, &settings);
+    serde_json::to_string(&audit).map_err(to_js_err)
+}
+
+#[wasm_bindgen]
 pub fn export_part_stl(part_id: &str, params_json: &str) -> Result<Vec<u8>, JsValue> {
     let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
-    let params: PartParams = if params_json.trim().is_empty() {
-        PartParams::default()
-    } else {
-        serde_json::from_str(params_json).map_err(to_js_err)?
-    };
+    let params = parse_part_params(params_json)?;
     let mesh = generate_part_mesh(id, &params);
+    Ok(mesh_to_binary_stl(&mesh))
+}
+
+#[wasm_bindgen]
+pub fn export_part_print_stl(part_id: &str, params_json: &str) -> Result<Vec<u8>, JsValue> {
+    let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
+    let params = parse_part_params(params_json)?;
+    let mesh = generate_print_ready_mesh(id, &params);
     Ok(mesh_to_binary_stl(&mesh))
 }
 
@@ -75,6 +112,12 @@ pub fn export_frame_stl(config_json: &str) -> Result<Vec<u8>, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn export_connector_plate_stl(config_json: &str) -> Result<Vec<u8>, JsValue> {
+    let cfg: FrameConfig = serde_json::from_str(config_json).map_err(to_js_err)?;
+    Ok(frame_connector_plate_stl(&cfg))
+}
+
+#[wasm_bindgen]
 pub fn export_profile_dxf() -> String {
     profile_to_dxf_r12()
 }
@@ -82,11 +125,7 @@ pub fn export_profile_dxf() -> String {
 #[wasm_bindgen]
 pub fn export_part_blueprint_svg(part_id: &str, params_json: &str) -> Result<String, JsValue> {
     let id = PartId::from_str_id(part_id).ok_or_else(|| JsValue::from_str("Unknown part_id"))?;
-    let params: PartParams = if params_json.trim().is_empty() {
-        PartParams::default()
-    } else {
-        serde_json::from_str(params_json).map_err(to_js_err)?
-    };
+    let params = parse_part_params(params_json)?;
     Ok(part_to_blueprint_svg(id, &params))
 }
 

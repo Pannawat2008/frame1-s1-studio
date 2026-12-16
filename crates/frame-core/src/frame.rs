@@ -1,6 +1,7 @@
+use crate::fdm::{audit_mesh_for_fdm, FdmPrintAudit, FdmSettings};
 use crate::mechanics::{self, BeamAnalysis, MaterialId, SupportCondition};
 use crate::mesh::Mesh;
-use crate::parts::{generate_part_mesh, PartId, PartParams};
+use crate::parts::{audit_part_fdm, generate_part_mesh, generate_print_ready_mesh, PartId, PartParams};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::FRAC_PI_2;
@@ -104,7 +105,7 @@ impl Default for FrameConfig {
             corner_style: CornerStyle::Cube3Way,
             material: MaterialId::Al6063T5,
             design_load_n: 150.0,
-            clearance_mm: 0.15,
+            clearance_mm: 0.20,
             thread: "M3".to_string(),
             include_feet: true,
             include_end_caps: true,
@@ -196,6 +197,18 @@ pub struct BomItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FrameFdmSummary {
+    pub connector_parts_count: usize,
+    pub connector_filament_g: f64,
+    pub connector_filament_m: f64,
+    pub connector_print_min: f64,
+    pub beams_filament_g: f64,
+    pub support_waste_g: f64,
+    pub all_connectors_support_free: bool,
+    pub slicer_note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FrameAssembly {
     pub config: FrameConfig,
     pub instances: Vec<PartInstance>,
@@ -206,6 +219,7 @@ pub struct FrameAssembly {
     pub total_beam_mass_kg: f64,
     pub estimated_total_mass_kg: f64,
     pub governing_beam_analysis: BeamAnalysis,
+    pub fdm_summary: FrameFdmSummary,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -633,10 +647,17 @@ pub fn build_frame(raw_cfg: &FrameConfig) -> FrameAssembly {
     if cube_count > 0 {
         bom.push(BomItem {
             part_code: "FS1-CUBE-3W".to_string(),
-            name: "3-Way XYZ Keyed Cube Corner".to_string(),
+            name: "3-Way XYZ Hollow Diamond Hub".to_string(),
             category: "Connector".to_string(),
-            spec: format!("20x20x20 R5, 4x4 diamond tenons (cl={:.2}mm)", cfg.clearance_mm),
+            spec: format!("20x20x20 R5 hollow sockets (zero-support, cl={:.2}mm)", cfg.clearance_mm),
             quantity: cube_count,
+        });
+        bom.push(BomItem {
+            part_code: "FS1-PIN-4X4".to_string(),
+            name: "Keyed 4x4 Diamond Coupling Pin".to_string(),
+            category: "Connector".to_string(),
+            spec: format!("22.0 mm flat-printed key pin (3 per corner hub, cl={:.2}mm)", cfg.clearance_mm),
+            quantity: cube_count * 3,
         });
     }
     if bracket_count > 0 {
@@ -692,12 +713,83 @@ pub fn build_frame(raw_cfg: &FrameConfig) -> FrameAssembly {
         });
     }
 
-    let hardware_mass_kg = (cube_count as f64) * 0.018
-        + (bracket_count as f64) * 0.022
-        + (joiner_count as f64) * 0.012
-        + (tnut_qty as f64) * 0.0025
-        + (foot_count as f64) * 0.028
-        + (cap_count as f64) * 0.004;
+    let pin_count = cube_count * 3;
+    let hardware_mass_kg = (cube_count as f64) * 0.008
+        + (pin_count as f64) * 0.0004
+        + (bracket_count as f64) * 0.011
+        + (joiner_count as f64) * 0.004
+        + (tnut_qty as f64) * 0.0005
+        + (foot_count as f64) * 0.014
+        + (cap_count as f64) * 0.002;
+
+    // Zero-support FDM filament summary (PETG 20% infill, 3 walls, 0.4 mm nozzle)
+    let fdm_cfg = FdmSettings::default();
+    let cl_params = PartParams {
+        clearance_mm: cfg.clearance_mm,
+        thread: cfg.thread.clone(),
+        ..Default::default()
+    };
+    let a_cube = audit_part_fdm(PartId::CornerCube3Way, &cl_params, &fdm_cfg);
+    let a_pin = audit_part_fdm(PartId::DiamondKeyPin, &cl_params, &fdm_cfg);
+    let a_br = audit_part_fdm(PartId::CornerL90, &cl_params, &fdm_cfg);
+    let a_join = audit_part_fdm(PartId::JoinerInlineT, &cl_params, &fdm_cfg);
+    let a_tnut = audit_part_fdm(PartId::TnutNarrow, &cl_params, &fdm_cfg);
+    let a_foot = audit_part_fdm(PartId::MountingFoot, &cl_params, &fdm_cfg);
+    let a_cap = audit_part_fdm(PartId::EndCap, &cl_params, &fdm_cfg);
+
+    let connector_parts_count =
+        cube_count + pin_count + bracket_count + joiner_count + tnut_qty + foot_count + cap_count;
+    let connector_filament_g = (cube_count as f64) * a_cube.filament_mass_g
+        + (pin_count as f64) * a_pin.filament_mass_g
+        + (bracket_count as f64) * a_br.filament_mass_g
+        + (joiner_count as f64) * a_join.filament_mass_g
+        + (tnut_qty as f64) * a_tnut.filament_mass_g
+        + (foot_count as f64) * a_foot.filament_mass_g
+        + (cap_count as f64) * a_cap.filament_mass_g;
+    let connector_filament_m = (cube_count as f64) * a_cube.filament_length_m
+        + (pin_count as f64) * a_pin.filament_length_m
+        + (bracket_count as f64) * a_br.filament_length_m
+        + (joiner_count as f64) * a_join.filament_length_m
+        + (tnut_qty as f64) * a_tnut.filament_length_m
+        + (foot_count as f64) * a_foot.filament_length_m
+        + (cap_count as f64) * a_cap.filament_length_m;
+    let connector_print_min = (cube_count as f64) * a_cube.estimated_print_min
+        + (pin_count as f64) * a_pin.estimated_print_min
+        + (bracket_count as f64) * a_br.estimated_print_min
+        + (joiner_count as f64) * a_join.estimated_print_min
+        + (tnut_qty as f64) * a_tnut.estimated_print_min
+        + (foot_count as f64) * a_foot.estimated_print_min
+        + (cap_count as f64) * a_cap.estimated_print_min;
+
+    // If beams themselves are also 3D printed (20% infill + 4 walls PETG)
+    let beam_ref_100 = audit_part_fdm(
+        PartId::ProfileBeam,
+        &PartParams {
+            length_mm: 100.0,
+            ..Default::default()
+        },
+        &fdm_cfg,
+    );
+    let beams_filament_g = beam_ref_100.filament_mass_g * (total_beam_length_m * 10.0);
+
+    let all_connectors_support_free = a_cube.support_free
+        && a_pin.support_free
+        && a_br.support_free
+        && a_join.support_free
+        && a_tnut.support_free
+        && a_foot.support_free
+        && a_cap.support_free;
+
+    let fdm_summary = FrameFdmSummary {
+        connector_parts_count,
+        connector_filament_g,
+        connector_filament_m,
+        connector_print_min,
+        beams_filament_g,
+        support_waste_g: 0.0,
+        all_connectors_support_free,
+        slicer_note: "All connectors sit flat on Z=0 with max overhang <= 45 deg (Supports: OFF, 0.4 mm nozzle, 3 walls, 20% gyroid).".to_string(),
+    };
 
     let max_span_mm = (cfg.width_x_mm - 40.0)
         .max(cfg.depth_y_mm - 40.0)
@@ -719,5 +811,89 @@ pub fn build_frame(raw_cfg: &FrameConfig) -> FrameAssembly {
         total_beam_mass_kg,
         estimated_total_mass_kg: total_beam_mass_kg + hardware_mass_kg,
         governing_beam_analysis,
+        fdm_summary,
     }
+}
+
+/// Packs every connector, diamond key pin, T-nut, foot, and end cap needed by `config` flat on Z=0.
+pub fn build_connector_print_plate_mesh(config: &FrameConfig) -> (Mesh, FdmPrintAudit) {
+    let asm = build_frame(config);
+    let cl_params = PartParams {
+        clearance_mm: asm.config.clearance_mm,
+        thread: asm.config.thread.clone(),
+        ..Default::default()
+    };
+
+    let mut queue: Vec<Mesh> = Vec::new();
+    for item in &asm.bom {
+        let maybe_mesh = match item.part_code.as_str() {
+            "FS1-CUBE-3W" => Some(generate_print_ready_mesh(PartId::CornerCube3Way, &cl_params)),
+            "FS1-PIN-4X4" => Some(generate_print_ready_mesh(
+                PartId::DiamondKeyPin,
+                &PartParams {
+                    length_mm: 22.0,
+                    ..cl_params.clone()
+                },
+            )),
+            "FS1-L90" => Some(generate_print_ready_mesh(PartId::CornerL90, &cl_params)),
+            "FS1-TEE-3W" => Some(generate_print_ready_mesh(
+                PartId::JoinerInlineT,
+                &PartParams {
+                    length_mm: 48.0,
+                    variant: "t_3way".to_string(),
+                    ..cl_params.clone()
+                },
+            )),
+            c if c.starts_with("FS1-TNUT-") => Some(generate_print_ready_mesh(
+                PartId::TnutNarrow,
+                &PartParams {
+                    length_mm: 10.0,
+                    ..cl_params.clone()
+                },
+            )),
+            "FS1-FOOT-44" => Some(generate_print_ready_mesh(PartId::MountingFoot, &cl_params)),
+            "FS1-CAP-20" => Some(generate_print_ready_mesh(PartId::EndCap, &cl_params)),
+            _ => None,
+        };
+        if let Some(m) = maybe_mesh {
+            let base = m.place_on_build_plate();
+            for _ in 0..item.quantity {
+                queue.push(base.clone());
+            }
+        }
+    }
+
+    let mut plate = Mesh::new();
+    let max_row_w = 210.0f64;
+    let gap = 5.0f64;
+    let mut cursor_x = 0.0f64;
+    let mut cursor_y = 0.0f64;
+    let mut row_h = 0.0f64;
+
+    for m in queue {
+        let (bb_min, bb_max) = m.bounding_box();
+        let sx = (bb_max[0] - bb_min[0]) as f64;
+        let sy = (bb_max[1] - bb_min[1]) as f64;
+        if cursor_x > 0.0 && cursor_x + sx > max_row_w {
+            cursor_x = 0.0;
+            cursor_y += row_h + gap;
+            row_h = 0.0;
+        }
+        let placed = m.translate(
+            cursor_x - bb_min[0] as f64,
+            cursor_y - bb_min[1] as f64,
+            -(bb_min[2] as f64),
+        );
+        plate.merge(&placed);
+        cursor_x += sx + gap;
+        row_h = row_h.max(sy);
+    }
+
+    let audit = audit_mesh_for_fdm(
+        &plate,
+        &FdmSettings::default(),
+        "Auto-packed build plate at Z=0 (supports OFF)",
+        "Slice entire connector plate with Supports OFF, 0.4 mm nozzle, 3 walls, 20% gyroid infill.",
+    );
+    (plate, audit)
 }

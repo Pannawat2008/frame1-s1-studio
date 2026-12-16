@@ -11,14 +11,16 @@ A full-stack Rust + WebAssembly + Three.js modular engineering platform built ar
   - Independent 6-side controls (**Bottom, Top, Front, Back, Left, Right**) for perimeter rails, intermediate cross-braces (`0–4`), corner gussets, mounting feet, and flush end caps.
   - Real-time Euler-Bernoulli structural deflection, bending stress, yield safety factor, and Euler buckling analysis across 5 candidate materials (`Al 6063-T5/T6`, `Al 6061-T6`, `PETG`, `PA12-CF`).
   - Auto-grouped beam cut-list, M3/M4 narrow T-nut & bolt BOM, `.CSV` download, and merged full-frame binary `.STL` export.
-- **7-Part Modular Connector Workshop:**
-  1. `profile_beam` — Custom-length `Frame1-S1` extrusion
-  2. `corner_l_90` — 2-way `90°` L-corner gusset with `4.00 mm` slot indexing ribs
-  3. `corner_cube_3way` — `20 × 20 × 20 mm` R5 hub with 3 orthogonal keyed `45°` diamond tenons
-  4. `joiner_inline_t` — Straight inline & 3-way T-slot tongue joiner
-  5. `tnut_narrow` — M3/M4 narrow drop-in T-nut (`5.85 × 1.85 mm` flange) for `Frame1-S1`'s `6.00 × 2.00 mm` cavity
-  6. `end_cap` — Flush R5 profile end cap with keyed diamond bore plug
-  7. `mounting_foot` — `44 × 44 × 5 mm` base flange with 4× M5 bolt holes and diamond boss
+- **8-Part Zero-Support FDM Modular Connector Workshop:**
+  Every connector is engineered to print **flat on the build plate (`Z = 0`) with zero support structures (`max overhang ≤ 45°`, `0.0 g` support waste)** and minimized filament usage:
+  1. `profile_beam` — Custom-length `Frame1-S1` extrusion (prints vertically, `0°` walls)
+  2. `corner_l_90` — `45°`-seated lightweight pocketed L-gusset (`-26.5%` filament, `45°` self-supporting ribs & diamond bolt holes)
+  3. `corner_cube_3way` — Hollow `20 × 20 × 20 mm` R5 hub with 3 orthogonal `45°` diamond sockets (`0` supports, `-16.2%` filament)
+  4. `diamond_key_pin` — Print-flat keyed `4 × 4 mm` coupling pin (`0°` overhang, continuous longitudinal layers, `~0.4 g`)
+  5. `joiner_inline_t` — Low-profile flange-down inline & 3-way T-slot joiner (`0°` overhang)
+  6. `tnut_narrow` — M3/M4 narrow drop-in T-nut (`5.80 × 1.80 mm` flange, `~0.15 g`)
+  7. `end_cap` — Cap-down flush R5 end cap with hollowed diamond plug (`-20.4%` filament, `0°` overhang)
+  8. `mounting_foot` — Scalloped X-ear lightweight `4.0 mm` base flange with hollow collar & diamond post (`-42.9%` filament, `0°` overhang)
 - **OpenCASCADE B-Rep `.STEP` + 2D Blueprints + 1:1 `.DXF`:**
   - Verified native ISO-10303 `.STEP` files in [`cad/parts/`](cad/parts) generated via FreeCAD OCCT `8.0.1`.
   - Third-Angle 2D blueprint (`docs/Frame1-S1_blueprint.svg`), 1:1 flat `.DXF`, and full engineering spec sheet (`docs/Frame1-S1_spec_sheet.md`).

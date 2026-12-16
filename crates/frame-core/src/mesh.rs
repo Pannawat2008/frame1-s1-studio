@@ -170,6 +170,39 @@ impl Mesh {
         }
         (min, max)
     }
+
+    pub fn surface_area(&self) -> f64 {
+        let mut total = 0.0f64;
+        for tri in self.indices.chunks_exact(3) {
+            let p = |i: u32| -> [f64; 3] {
+                let k = (i as usize) * 3;
+                [
+                    self.positions[k] as f64,
+                    self.positions[k + 1] as f64,
+                    self.positions[k + 2] as f64,
+                ]
+            };
+            let a = p(tri[0]);
+            let b = p(tri[1]);
+            let c = p(tri[2]);
+            let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+            let cx = u[1] * v[2] - u[2] * v[1];
+            let cy = u[2] * v[0] - u[0] * v[2];
+            let cz = u[0] * v[1] - u[1] * v[0];
+            total += 0.5 * (cx * cx + cy * cy + cz * cz).sqrt();
+        }
+        total
+    }
+
+    /// Shifts mesh vertically so its lowest vertex rests exactly on Z = 0.0 (FDM build plate).
+    pub fn place_on_build_plate(&self) -> Self {
+        let (min, _) = self.bounding_box();
+        if !min[2].is_finite() {
+            return self.clone();
+        }
+        self.translate(0.0, 0.0, -(min[2] as f64))
+    }
 }
 
 /// Extrudes a 2D CCW outer polygon with optional CW holes from z0 to z1 with watertight caps & walls.
@@ -316,4 +349,86 @@ pub fn diamond_polygon(across_flats: f64, cw: bool) -> Vec<[f64; 2]> {
 pub fn box_mesh(cx: f64, cy: f64, cz: f64, sx: f64, sy: f64, sz: f64) -> Mesh {
     let poly = rect_polygon_ccw(cx, cy, sx, sy);
     extrude_polygon_with_holes(&poly, &[], cz - sz * 0.5, cz + sz * 0.5)
+}
+
+/// Extrudes a stepped two-tier solid (lower flange z0..z1 + upper boss z1..z2) as ONE watertight manifold shell
+/// with zero internal horizontal seam faces.
+pub fn extrude_two_tier(
+    lower_outer_ccw: &[[f64; 2]],
+    upper_outer_ccw: &[[f64; 2]],
+    through_holes_cw: &[Vec<[f64; 2]>],
+    z0: f64,
+    z1: f64,
+    z2: f64,
+) -> Mesh {
+    let mut mesh = Mesh::new();
+
+    let triangulate_cap = |m: &mut Mesh, outer: &[[f64; 2]], holes: &[Vec<[f64; 2]>], z: f64, up: bool| {
+        let mut coords = Vec::new();
+        let mut pts_2d = Vec::new();
+        for &[x, y] in outer {
+            coords.push(x);
+            coords.push(y);
+            pts_2d.push([x, y]);
+        }
+        let mut h_idx = Vec::with_capacity(holes.len());
+        for h in holes {
+            h_idx.push(pts_2d.len());
+            for &[x, y] in h {
+                coords.push(x);
+                coords.push(y);
+                pts_2d.push([x, y]);
+            }
+        }
+        let tris = earcutr::earcut(&coords, &h_idx, 2).unwrap_or_default();
+        let nz = if up { 1.0 } else { -1.0 };
+        for tri in tris.chunks_exact(3) {
+            let a = pts_2d[tri[0]];
+            let b = pts_2d[tri[1]];
+            let c = pts_2d[tri[2]];
+            let area2 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if area2.abs() < 1e-12 {
+                continue;
+            }
+            let (p0, p1, p2) = if area2 > 0.0 { (a, b, c) } else { (a, c, b) };
+            if up {
+                m.push_tri([p0[0], p0[1], z], [p1[0], p1[1], z], [p2[0], p2[1], z], [0.0, 0.0, nz]);
+            } else {
+                m.push_tri([p0[0], p0[1], z], [p2[0], p2[1], z], [p1[0], p1[1], z], [0.0, 0.0, nz]);
+            }
+        }
+    };
+
+    let add_walls = |m: &mut Mesh, loop_pts: &[[f64; 2]], za: f64, zb: f64| {
+        let n = loop_pts.len();
+        for i in 0..n {
+            let p0 = loop_pts[i];
+            let p1 = loop_pts[(i + 1) % n];
+            let dx = p1[0] - p0[0];
+            let dy = p1[1] - p0[1];
+            let len = (dx * dx + dy * dy).sqrt();
+            if len < 1e-12 {
+                continue;
+            }
+            let normal = [dy / len, -dx / len, 0.0];
+            m.push_tri([p0[0], p0[1], za], [p1[0], p1[1], za], [p1[0], p1[1], zb], normal);
+            m.push_tri([p0[0], p0[1], za], [p1[0], p1[1], zb], [p0[0], p0[1], zb], normal);
+        }
+    };
+
+    // 1. Bottom cap at z0
+    triangulate_cap(&mut mesh, lower_outer_ccw, through_holes_cw, z0, false);
+    // 2. Step shelf at z1 (lower_outer minus upper_outer, facing +Z)
+    let upper_as_hole: Vec<[f64; 2]> = upper_outer_ccw.iter().copied().rev().collect();
+    triangulate_cap(&mut mesh, lower_outer_ccw, &[upper_as_hole], z1, true);
+    // 3. Top cap at z2
+    triangulate_cap(&mut mesh, upper_outer_ccw, through_holes_cw, z2, true);
+    // 4. Side walls
+    add_walls(&mut mesh, lower_outer_ccw, z0, z1);
+    add_walls(&mut mesh, upper_outer_ccw, z1, z2);
+    for h in through_holes_cw {
+        add_walls(&mut mesh, h, z0, z2);
+    }
+
+    mesh
 }
