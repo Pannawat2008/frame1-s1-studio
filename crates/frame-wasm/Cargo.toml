@@ -1,0 +1,15 @@
+[package]
+name = "frame-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "WebAssembly bridge for Frame1-S1 Studio"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+frame-core = { path = "../frame-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"

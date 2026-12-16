@@ -1,0 +1,18 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+
+# Node / Vite / WASM build outputs
+/web/node_modules/
+/web/dist/
+/web/src/wasm/
+/crates/frame-wasm/pkg/
+
+# FreeCAD backups & temp files
+**/*.FCBak
+**/*.FCStd1
+**/__pycache__/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

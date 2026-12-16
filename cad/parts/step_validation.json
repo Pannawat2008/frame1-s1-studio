@@ -1,0 +1,137 @@
+[
+  {
+    "name": "profile_beam",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\profile_beam.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\profile_beam.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 53647.7662,
+    "faces": 54,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      200.0
+    ]
+  },
+  {
+    "name": "corner_l_90",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\corner_l_90.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\corner_l_90.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 8204.8338,
+    "faces": 32,
+    "bbox_mm": [
+      40.4,
+      18.0,
+      40.4
+    ]
+  },
+  {
+    "name": "corner_cube_3way",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\corner_cube_3way.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\corner_cube_3way.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 8015.9334,
+    "faces": 25,
+    "bbox_mm": [
+      30.0,
+      30.0,
+      30.0
+    ]
+  },
+  {
+    "name": "joiner_inline_t",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\joiner_inline_t.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\joiner_inline_t.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 1383.3129,
+    "faces": 32,
+    "bbox_mm": [
+      48.0,
+      28.925,
+      4.45
+    ]
+  },
+  {
+    "name": "joiner_inline",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\joiner_inline.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\joiner_inline.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 928.382,
+    "faces": 14,
+    "bbox_mm": [
+      48.0,
+      5.85,
+      4.45
+    ]
+  },
+  {
+    "name": "tnut_narrow",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\tnut_narrow.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\tnut_narrow.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 140.107,
+    "faces": 16,
+    "bbox_mm": [
+      10.0,
+      5.85,
+      4.45
+    ]
+  },
+  {
+    "name": "tnut_m4_narrow",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\tnut_m4_narrow.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\tnut_m4_narrow.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 115.2709,
+    "faces": 19,
+    "bbox_mm": [
+      10.0,
+      5.85,
+      4.45
+    ]
+  },
+  {
+    "name": "end_cap",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\end_cap.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\end_cap.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 1457.6027,
+    "faces": 35,
+    "bbox_mm": [
+      20.0,
+      20.0,
+      11.0
+    ]
+  },
+  {
+    "name": "mounting_foot",
+    "step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\cad\\parts\\mounting_foot.step",
+    "web_step_path": "C:/Users/Panna/.gemini/antigravity/scratch/Frame1-S1-Studio\\web\\public\\cad\\step\\mounting_foot.step",
+    "is_valid": true,
+    "is_closed": true,
+    "check_errors": [],
+    "volume_mm3": 11469.9387,
+    "faces": 28,
+    "bbox_mm": [
+      44.0,
+      44.0,
+      21.0
+    ]
+  }
+]

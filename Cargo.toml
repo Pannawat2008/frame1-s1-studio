@@ -1,0 +1,17 @@
+[workspace]
+members = [
+    "crates/frame-core",
+    "crates/frame-wasm",
+    "crates/frame-server",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Pannawat2008"]
+
+[profile.release]
+opt-level = "s"
+lto = true
