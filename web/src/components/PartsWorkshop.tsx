@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Box, CheckCircle2, Download, FileCode2, FileText, Printer } from "lucide-react";
+import { CheckCircle2, Download, FileCode2, FileText } from "lucide-react";
 import {
   auditPartFdm,
   CatalogBundle,
@@ -100,21 +100,18 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
       <aside className="sidebar">
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Box size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Modular Connector & Part Family ({catalog.parts.length} Parts)
-            </span>
+            <span>Connector and part family</span>
+            <span className="section-meta">{catalog.parts.length} parts</span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="btn-stack">
             {catalog.parts.map((part) => (
               <button
                 key={part.id}
-                className={`btn btn-chip ${selectedId === part.id ? "active" : ""}`}
-                style={{ justifyContent: "space-between", textAlign: "left" }}
+                className={`btn btn-chip part-list-btn ${selectedId === part.id ? "active" : ""}`}
                 onClick={() => setSelectedId(part.id)}
               >
                 <span>{part.name}</span>
-                <span style={{ fontSize: 10, color: "#94a3b8" }}>{part.category}</span>
+                <span className="part-list-cat">{part.category}</span>
               </button>
             ))}
           </div>
@@ -122,10 +119,7 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
 
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Printer size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              FDM Zero-Support & Filament Audit
-            </span>
+            <span>FDM zero-support audit</span>
           </div>
 
           <div className="btn-grid">
@@ -133,65 +127,48 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
               className={`btn btn-chip ${printBedView ? "active" : ""}`}
               onClick={() => setPrintBedView(true)}
             >
-              Print-Bed View (Z=0)
+              Print-bed view (Z=0)
             </button>
             <button
               className={`btn btn-chip ${!printBedView ? "active" : ""}`}
               onClick={() => setPrintBedView(false)}
             >
-              Assembly Pose
+              Assembly pose
             </button>
           </div>
 
           {audit && (
             <>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "7px 10px",
-                  borderRadius: 7,
-                  background: audit.support_free
-                    ? "rgba(52, 211, 153, 0.14)"
-                    : "rgba(251, 113, 133, 0.14)",
-                  border: `1px solid ${
-                    audit.support_free ? "rgba(52, 211, 153, 0.45)" : "rgba(251, 113, 133, 0.45)"
-                  }`,
-                  color: audit.support_free ? "#6ee7b7" : "#fda4af",
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                <CheckCircle2 size={15} />
+              <div className={`audit-banner ${audit.support_free ? "" : "warn"}`}>
+                <CheckCircle2 size={16} strokeWidth={1.5} />
                 {audit.support_free
-                  ? `Zero-Support Verified · ${audit.support_waste_g.toFixed(1)} g Supports`
-                  : `Supports Needed (${audit.unsupported_overhang_area_mm2.toFixed(1)} mm²)`}
+                  ? `Zero-support verified · ${audit.support_waste_g.toFixed(1)} g supports`
+                  : `Supports needed (${audit.unsupported_overhang_area_mm2.toFixed(1)} mm²)`}
               </div>
 
               <div className="kpi-grid">
                 <div className="kpi-box">
-                  <div className="kpi-label">Filament Mass</div>
+                  <div className="kpi-label">Filament mass</div>
                   <div className="kpi-val">{audit.filament_mass_g.toFixed(2)} g</div>
                 </div>
                 <div className="kpi-box">
-                  <div className="kpi-label">1.75 mm Length</div>
+                  <div className="kpi-label">1.75 mm length</div>
                   <div className="kpi-val">{audit.filament_length_m.toFixed(2)} m</div>
                 </div>
                 <div className="kpi-box">
-                  <div className="kpi-label">Max Overhang</div>
+                  <div className="kpi-label">Max overhang</div>
                   <div className="kpi-val">{audit.max_overhang_deg.toFixed(1)}°</div>
                 </div>
                 <div className="kpi-box">
-                  <div className="kpi-label">Est. Print Time</div>
+                  <div className="kpi-label">Est. print time</div>
                   <div className="kpi-val">{audit.estimated_print_min.toFixed(0)} min</div>
                 </div>
               </div>
 
-              <div style={{ fontSize: 11, color: "#cbd5e1", lineHeight: 1.4 }}>
-                <strong>Orientation:</strong> {audit.orientation_note}
+              <div className="note-copy">
+                Orientation: {audit.orientation_note}
                 <br />
-                <strong>Slicer Tip:</strong> {audit.slicer_tip} (Bed contact:{" "}
+                Slicer tip: {audit.slicer_tip} (Bed contact:{" "}
                 {audit.bed_contact_area_mm2.toFixed(0)} mm²)
               </div>
             </>
@@ -231,17 +208,15 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
 
         <div className="section-card">
           <div className="section-title">
-            <span>Parametric Dimensions & Fit</span>
+            <span>Parametric dimensions and fit</span>
           </div>
-          <div style={{ fontSize: 12, color: "#cbd5e1", lineHeight: 1.45 }}>{entry.summary}</div>
-          <div style={{ fontSize: 11, color: "#38bdf8" }}>
-            <strong>Mating Interface:</strong> {entry.mating_interface}
-          </div>
+          <div className="note-copy">{entry.summary}</div>
+          <div className="note-accent">Mating interface: {entry.mating_interface}</div>
 
           {entry.supports_length && (
             <div className="field-row">
               <div className="field-header">
-                <span>Part Length</span>
+                <span>Part length</span>
                 <span className="field-val">{params.length_mm.toFixed(0)} mm</span>
               </div>
               <input
@@ -274,7 +249,7 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
           {entry.supports_clearance && (
             <div className="field-row">
               <div className="field-header">
-                <span>FDM Fit Clearance</span>
+                <span>FDM fit clearance</span>
                 <span className="field-val">{params.clearance_mm.toFixed(2)} mm</span>
               </div>
               <input
@@ -293,14 +268,14 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
           {entry.supports_thread && (
             <div className="field-row">
               <div className="field-header">
-                <span>Fastener Thread Size</span>
+                <span>Fastener thread size</span>
               </div>
               <select
                 value={params.thread}
                 onChange={(e) => setParams({ ...params, thread: e.target.value })}
               >
-                <option value="M3">M3 (Recommended for 4 mm T-Slot)</option>
-                <option value="M4">M4 (Max Narrow T-Nut Bore)</option>
+                <option value="M3">M3 (recommended for 4 mm T-slot)</option>
+                <option value="M4">M4 (max narrow T-nut bore)</option>
               </select>
             </div>
           )}
@@ -308,53 +283,55 @@ export const PartsWorkshop: React.FC<PartsWorkshopProps> = ({ catalog }) => {
           {entry.supports_variant && (
             <div className="field-row">
               <div className="field-header">
-                <span>Joiner Geometry Variant</span>
+                <span>Joiner geometry variant</span>
               </div>
               <select
                 value={params.variant}
                 onChange={(e) => setParams({ ...params, variant: e.target.value })}
               >
-                <option value="t_3way">3-Way T-Junction Joiner</option>
-                <option value="inline">2-Way Straight Inline Splice</option>
+                <option value="t_3way">3-way T-junction joiner</option>
+                <option value="inline">2-way straight inline splice</option>
               </select>
             </div>
           )}
 
-          <label className="toggle-label" style={{ fontSize: 12 }}>
+          <label className="toggle-label">
             <input
               type="checkbox"
               checked={showEdges}
               onChange={(e) => setShowEdges(e.target.checked)}
             />
-            Show CAD Edge Wireframe
+            Show CAD edge wireframe
           </label>
         </div>
 
         <div className="section-card">
           <div className="section-title">
-            <span>CAD & Blueprint Downloads</span>
+            <span>CAD and blueprint downloads</span>
           </div>
-          <button className="btn btn-primary" onClick={handleDownloadPrintStl}>
-            <Download size={15} />
-            {printBedView ? "Download Print-Ready (.STL)" : "Download Assembly (.STL)"}
-          </button>
-          <a className="btn" href={stepUrl} download={entry.step_file}>
-            <FileCode2 size={15} />
-            Download OpenCASCADE B-Rep (.STEP)
-          </a>
-          <div className="btn-grid">
-            <button className="btn" onClick={handleDownloadBlueprintSvg}>
-              <FileText size={14} />
-              Part Blueprint (.SVG)
+          <div className="btn-stack">
+            <button className="btn btn-primary" onClick={handleDownloadPrintStl}>
+              <Download size={16} strokeWidth={1.5} />
+              {printBedView ? "Download print-ready (.STL)" : "Download assembly (.STL)"}
             </button>
-            <button className="btn" onClick={handleDownloadDxf}>
-              <Download size={14} />
-              Flat Profile (.DXF)
-            </button>
+            <a className="btn" href={stepUrl} download={entry.step_file}>
+              <FileCode2 size={16} strokeWidth={1.5} />
+              Download OpenCASCADE B-Rep (.STEP)
+            </a>
+            <div className="btn-grid">
+              <button className="btn" onClick={handleDownloadBlueprintSvg}>
+                <FileText size={16} strokeWidth={1.5} />
+                Blueprint (.SVG)
+              </button>
+              <button className="btn" onClick={handleDownloadDxf}>
+                <Download size={16} strokeWidth={1.5} />
+                Flat profile (.DXF)
+              </button>
+            </div>
           </div>
           {mesh && (
-            <div style={{ fontSize: 11, color: "#94a3b8" }}>
-              Live Rust Mesh: {(mesh.indices.length / 3).toLocaleString()} triangles ·{" "}
+            <div className="section-meta">
+              {(mesh.indices.length / 3).toLocaleString()} triangles ·{" "}
               {(mesh.positions.length / 3).toLocaleString()} vertices
             </div>
           )}

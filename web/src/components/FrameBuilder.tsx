@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Download, Layers, Printer, Sliders, Wrench } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import {
   buildFrame,
   CatalogBundle,
@@ -23,11 +23,11 @@ interface FrameBuilderProps {
 }
 
 const PRESETS: { id: FramePreset; label: string }[] = [
-  { id: "box_enclosure", label: "Box Enclosure" },
-  { id: "open_workbench", label: "Open Workbench" },
-  { id: "portal_gantry", label: "Portal Gantry" },
-  { id: "equipment_rack", label: "Equipment Rack" },
-  { id: "l_frame", label: "L-Frame" },
+  { id: "box_enclosure", label: "Box enclosure" },
+  { id: "open_workbench", label: "Open workbench" },
+  { id: "portal_gantry", label: "Portal gantry" },
+  { id: "equipment_rack", label: "Equipment rack" },
+  { id: "l_frame", label: "L-frame" },
 ];
 
 const SIDE_KEYS: (keyof SixSideConfig)[] = [
@@ -38,6 +38,15 @@ const SIDE_KEYS: (keyof SixSideConfig)[] = [
   "left",
   "right",
 ];
+
+const SIDE_LABELS: Record<keyof SixSideConfig, string> = {
+  bottom: "Bottom",
+  top: "Top",
+  front: "Front",
+  back: "Back",
+  left: "Left",
+  right: "Right",
+};
 
 export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
   const [config, setConfig] = useState<FrameConfig | null>(null);
@@ -63,8 +72,8 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
   if (!config || !assembly) {
     return (
-      <div style={{ padding: 32, color: "#94a3b8" }}>
-        Initializing Rust WASM Frame1-S1 CAD Engine...
+      <div style={{ padding: 32, color: "var(--text-secondary)" }}>
+        Initializing Frame1-S1 assembly engine
       </div>
     );
   }
@@ -127,17 +136,19 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
   };
 
   const mech = assembly.governing_beam_analysis;
+  const sfClass =
+    mech.safety_factor >= 2.0
+      ? "positive"
+      : mech.safety_factor >= 1.2
+      ? "warning"
+      : "danger";
 
   return (
     <div className="workspace">
-      {/* LEFT CONTROLS */}
       <aside className="sidebar">
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Layers size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Frame Presets
-            </span>
+            <span>Frame presets</span>
           </div>
           <div className="btn-grid">
             {PRESETS.map((p) => (
@@ -154,10 +165,8 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Sliders size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Envelope & Connectors (mm)
-            </span>
+            <span>Envelope and connectors</span>
+            <span className="section-meta">mm</span>
           </div>
           <div className="field-row">
             <div className="field-header">
@@ -210,7 +219,7 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
           <div className="field-row">
             <div className="field-header">
-              <span>Corner Connector Style</span>
+              <span>Corner connector style</span>
             </div>
             <select
               value={config.corner_style}
@@ -218,40 +227,40 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
                 setConfig({ ...config, corner_style: e.target.value as CornerStyle })
               }
             >
-              <option value="cube3_way">3-Way Keyed Cube Corner (Diamond Tenons)</option>
-              <option value="bracket_l90">2-Way 90° L-Corner Gusset + Full Z Posts</option>
+              <option value="cube3_way">3-way keyed cube corner (diamond tenons)</option>
+              <option value="bracket_l90">2-way 90° L-corner gusset + full Z posts</option>
             </select>
           </div>
 
           <div className="btn-grid">
-            <label className="toggle-label" style={{ fontSize: 12 }}>
+            <label className="toggle-label">
               <input
                 type="checkbox"
                 checked={config.include_feet}
                 onChange={(e) => setConfig({ ...config, include_feet: e.target.checked })}
               />
-              Base Mounting Feet
+              Base mounting feet
             </label>
-            <label className="toggle-label" style={{ fontSize: 12 }}>
+            <label className="toggle-label">
               <input
                 type="checkbox"
                 checked={config.include_end_caps}
                 onChange={(e) => setConfig({ ...config, include_end_caps: e.target.checked })}
               />
-              Flush End Caps
+              Flush end caps
             </label>
           </div>
         </div>
 
         <div className="section-card">
           <div className="section-title">
-            <span>All 6 Sides Configuration</span>
+            <span>All 6 sides</span>
           </div>
           {SIDE_KEYS.map((sKey) => {
             const side = config.sides[sKey];
             return (
               <div className="side-row" key={sKey}>
-                <span className="side-name">{sKey}</span>
+                <span className="side-name">{SIDE_LABELS[sKey]}</span>
                 <label className="toggle-label">
                   <input
                     type="checkbox"
@@ -261,9 +270,9 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
                   Rails
                 </label>
                 <label className="toggle-label">
-                  <span>Cross:</span>
+                  <span>Cross</span>
                   <select
-                    style={{ padding: "2px 4px", width: 44 }}
+                    className="side-select"
                     disabled={!side.enabled}
                     value={side.intermediate_rails}
                     onChange={(e) =>
@@ -293,10 +302,7 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Wrench size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Material, Load & Viewport
-            </span>
+            <span>Material, load and viewport</span>
           </div>
           <div className="field-row">
             <div className="field-header">
@@ -318,7 +324,7 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
           <div className="field-row">
             <div className="field-header">
-              <span>Design Mid-Span Load</span>
+              <span>Design mid-span load</span>
               <span className="field-val">{config.design_load_n} N</span>
             </div>
             <input
@@ -335,7 +341,7 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
           <div className="field-row">
             <div className="field-header">
-              <span>Exploded Assembly View</span>
+              <span>Exploded assembly view</span>
               <span className="field-val">{explodePct}%</span>
             </div>
             <input
@@ -348,18 +354,17 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
             />
           </div>
 
-          <label className="toggle-label" style={{ fontSize: 12 }}>
+          <label className="toggle-label">
             <input
               type="checkbox"
               checked={showEdges}
               onChange={(e) => setShowEdges(e.target.checked)}
             />
-            Show CAD Edge Wireframe
+            Show CAD edge wireframe
           </label>
         </div>
       </aside>
 
-      {/* CENTER 3D VIEWPORT */}
       <main style={{ minHeight: 0, position: "relative" }}>
         <Viewport3D
           instances={assembly.instances}
@@ -369,131 +374,138 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
         />
       </main>
 
-      {/* RIGHT STRUCTURAL + CUT LIST + BOM */}
       <aside className="sidebar-right">
         <div className="section-card">
           <div className="section-title">
-            <span>Export Assembly & BOM</span>
+            <span>Export assembly and BOM</span>
           </div>
-          <button
-            className="btn btn-primary"
-            disabled={busyExport}
-            onClick={handleDownloadConnectorPlate}
-          >
-            <Printer size={15} />
-            {busyExport ? "Packing Print Plate..." : "Download Connector Print Plate (.STL)"}
-          </button>
-          <button
-            className="btn"
-            disabled={busyExport}
-            onClick={handleDownloadStl}
-          >
-            <Download size={15} />
-            Full 3D Frame Assembly (.STL)
-          </button>
-          <div className="btn-grid">
-            <button className="btn" onClick={handleDownloadCsv}>
-              <Download size={14} />
-              BOM Cut-List (.CSV)
+          <div className="btn-stack">
+            <button
+              className="btn btn-primary"
+              disabled={busyExport}
+              onClick={handleDownloadConnectorPlate}
+            >
+              <Printer size={16} strokeWidth={1.5} />
+              {busyExport
+                ? "Packing print plate..."
+                : "Download connector print plate (.STL)"}
             </button>
-            <button className="btn" onClick={handleDownloadJson}>
-              <Download size={14} />
-              Config (.JSON)
+            <button
+              className="btn"
+              disabled={busyExport}
+              onClick={handleDownloadStl}
+            >
+              <Download size={16} strokeWidth={1.5} />
+              Full 3D frame assembly (.STL)
             </button>
+            <div className="btn-grid">
+              <button className="btn" onClick={handleDownloadCsv}>
+                <Download size={16} strokeWidth={1.5} />
+                Cut-list (.CSV)
+              </button>
+              <button className="btn" onClick={handleDownloadJson}>
+                <Download size={16} strokeWidth={1.5} />
+                Config (.JSON)
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="section-card">
           <div className="section-title">
-            <span>FDM Print Budget (Zero Supports)</span>
+            <span>FDM print budget</span>
+            <span className="section-meta">Zero supports</span>
           </div>
           <div className="kpi-grid">
             <div className="kpi-box">
-              <div className="kpi-label">Connector Filament</div>
-              <div className="kpi-val">{assembly.fdm_summary.connector_filament_g.toFixed(1)} g</div>
+              <div className="kpi-label">Connector filament</div>
+              <div className="kpi-val">
+                {assembly.fdm_summary.connector_filament_g.toFixed(1)} g
+              </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Support Waste</div>
-              <div className="kpi-val" style={{ color: "#34d399" }}>
+              <div className="kpi-label">Support waste</div>
+              <div className="kpi-val positive">
                 {assembly.fdm_summary.support_waste_g.toFixed(1)} g
               </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Printed Parts</div>
-              <div className="kpi-val">{assembly.fdm_summary.connector_parts_count} pcs</div>
+              <div className="kpi-label">Printed parts</div>
+              <div className="kpi-val">
+                {assembly.fdm_summary.connector_parts_count} pcs
+              </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Est. Plate Time</div>
-              <div className="kpi-val">{assembly.fdm_summary.connector_print_min.toFixed(0)} min</div>
+              <div className="kpi-label">Est. plate time</div>
+              <div className="kpi-val">
+                {assembly.fdm_summary.connector_print_min.toFixed(0)} min
+              </div>
             </div>
           </div>
-          <div style={{ fontSize: 11, color: "#94a3b8", lineHeight: 1.4 }}>
+          <div className="note-copy">
             {assembly.fdm_summary.slicer_note} (Optional printed beams:{" "}
-            {assembly.fdm_summary.beams_filament_g.toFixed(0)} g PETG.)
+            {assembly.fdm_summary.beams_filament_g.toFixed(0)} g PETG)
           </div>
         </div>
 
         <div className="section-card">
           <div className="section-title">
-            <span>Structural Baseline ({mech.span_mm.toFixed(0)} mm Span)</span>
+            <span>Structural baseline</span>
+            <span className="section-meta">{mech.span_mm.toFixed(0)} mm span</span>
           </div>
           <div className="kpi-grid">
             <div className="kpi-box">
-              <div className="kpi-label">Total Mass</div>
-              <div className="kpi-val">{assembly.estimated_total_mass_kg.toFixed(2)} kg</div>
+              <div className="kpi-label">Total mass</div>
+              <div className="kpi-val">
+                {assembly.estimated_total_mass_kg.toFixed(2)} kg
+              </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Beam Stock</div>
-              <div className="kpi-val">{assembly.total_beam_length_m.toFixed(2)} m</div>
+              <div className="kpi-label">Beam stock</div>
+              <div className="kpi-val">
+                {assembly.total_beam_length_m.toFixed(2)} m
+              </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Max Deflection</div>
-              <div className="kpi-val">{mech.max_deflection_mm.toFixed(2)} mm</div>
+              <div className="kpi-label">Max deflection</div>
+              <div className="kpi-val">
+                {mech.max_deflection_mm.toFixed(2)} mm
+              </div>
             </div>
             <div className="kpi-box">
-              <div className="kpi-label">Yield Safety Factor</div>
-              <div
-                className="kpi-val"
-                style={{
-                  color:
-                    mech.safety_factor >= 2.0
-                      ? "#34d399"
-                      : mech.safety_factor >= 1.2
-                      ? "#fbbf24"
-                      : "#fb7185",
-                }}
-              >
+              <div className="kpi-label">Yield safety factor</div>
+              <div className={`kpi-val ${sfClass}`}>
                 {mech.safety_factor.toFixed(2)}x
               </div>
             </div>
           </div>
-          <div style={{ fontSize: 11, color: "#94a3b8", lineHeight: 1.4 }}>
-            {mech.method_note} Flexural Rigidity: {mech.flexural_rigidity_ei_nm2.toFixed(1)} N·m² ·
-            Bending Stress: {mech.max_bending_stress_mpa.toFixed(1)} MPa · Buckling Limit:{" "}
-            {(mech.euler_buckling_pinned_n / 1000).toFixed(2)} kN.
+          <div className="note-copy">
+            {mech.method_note} Flexural rigidity: {mech.flexural_rigidity_ei_nm2.toFixed(1)} N·m² ·
+            Bending stress: {mech.max_bending_stress_mpa.toFixed(1)} MPa · Buckling limit:{" "}
+            {(mech.euler_buckling_pinned_n / 1000).toFixed(2)} kN
           </div>
         </div>
 
         <div className="section-card">
           <div className="section-title">
-            <span>Beam Cut-List</span>
+            <span>Beam cut-list</span>
           </div>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Role</th>
-                <th>Cut (mm)</th>
-                <th>Qty</th>
-                <th>Mass</th>
+                <th className="num">Cut (mm)</th>
+                <th className="num">Qty</th>
+                <th className="num">Mass</th>
               </tr>
             </thead>
             <tbody>
               {assembly.cut_list.map((c, idx) => (
                 <tr key={idx}>
                   <td>{c.label}</td>
-                  <td>{c.length_mm.toFixed(1)}</td>
-                  <td>{c.quantity}</td>
-                  <td>{c.subtotal_mass_kg.toFixed(2)} kg</td>
+                  <td className="num">{c.length_mm.toFixed(1)}</td>
+                  <td className="num">{c.quantity}</td>
+                  <td className="num">{c.subtotal_mass_kg.toFixed(2)} kg</td>
                 </tr>
               ))}
             </tbody>
@@ -502,25 +514,26 @@ export const FrameBuilder: React.FC<FrameBuilderProps> = ({ catalog }) => {
 
         <div className="section-card">
           <div className="section-title">
-            <span>Bill of Materials ({assembly.bom.length} Lines)</span>
+            <span>Bill of materials</span>
+            <span className="section-meta">{assembly.bom.length} lines</span>
           </div>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Part</th>
                 <th>Specification</th>
-                <th>Qty</th>
+                <th className="num">Qty</th>
               </tr>
             </thead>
             <tbody>
               {assembly.bom.map((b, idx) => (
                 <tr key={idx}>
                   <td>
-                    <div style={{ fontWeight: 700 }}>{b.part_code}</div>
-                    <div style={{ color: "#94a3b8", fontSize: 10.5 }}>{b.name}</div>
+                    <div className="mono">{b.part_code}</div>
+                    <div className="table-sub">{b.name}</div>
                   </td>
-                  <td style={{ color: "#cbd5e1", fontSize: 10.5 }}>{b.spec}</td>
-                  <td style={{ fontWeight: 700 }}>{b.quantity}</td>
+                  <td style={{ color: "var(--text-secondary)" }}>{b.spec}</td>
+                  <td className="num">{b.quantity}</td>
                 </tr>
               ))}
             </tbody>

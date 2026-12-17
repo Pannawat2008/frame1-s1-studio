@@ -141,7 +141,7 @@ pub fn catalog() -> Vec<CatalogEntry> {
             step_file: "corner_cube_3way.step",
             mating_interface: "3x orthogonal 4.08 mm 45-deg diamond sockets + Key Pins",
             fdm_orientation: "Flat on Z=0 base; horizontal diamond roofs slope at exact 45 deg",
-            fdm_slicer_tip: "Zero supports needed! Pair with 3x Diamond Key Pins for max layer shear strength.",
+            fdm_slicer_tip: "Zero supports needed. Pair with 3x Diamond Key Pins for maximum layer shear strength.",
             supports_length: false,
             supports_clearance: true,
             supports_thread: false,

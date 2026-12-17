@@ -56,7 +56,8 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   const centerRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
   const radiusRef = useRef<number>(250);
   const autoFramedKeyRef = useRef<string>("");
-  const [selectedLabel, setSelectedLabel] = useState<string>("Click any part to inspect");
+  const [selectedLabel, setSelectedLabel] = useState<string>("Select a part to inspect");
+  const [activeView, setActiveView] = useState<"iso" | "front" | "top" | "right" | "fit">("iso");
 
   useEffect(() => {
     const host = hostRef.current;
@@ -87,20 +88,20 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     controls.dampingFactor = 0.08;
     controlsRef.current = controls;
 
-    // 3-point CAD lighting
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.7));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    // 3-point neutral workshop lighting
+    scene.add(new THREE.AmbientLight(0xf4f4f5, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
     keyLight.position.set(500, -400, 800);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    const fillLight = new THREE.DirectionalLight(0xd4d4d8, 0.55);
     fillLight.position.set(-500, 450, 350);
     scene.add(fillLight);
-    const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+    const rimLight = new THREE.DirectionalLight(0xe4e4e7, 0.4);
     rimLight.position.set(0, 500, -400);
     scene.add(rimLight);
 
-    // CAD Floor grid in XY plane (Z-up)
-    const grid = new THREE.GridHelper(1200, 24, 0x334155, 0x1e293b);
+    // CAD floor grid in XY plane (Z-up)
+    const grid = new THREE.GridHelper(1200, 24, 0x27272a, 0x1c1c1e);
     grid.rotation.x = Math.PI / 2;
     grid.position.set(200, 160, -6);
     scene.add(grid);
@@ -135,7 +136,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           onSelectPart?.(inst);
         }
       } else {
-        setSelectedLabel("Click any part to inspect");
+        setSelectedLabel("Select a part to inspect");
         onSelectPart?.(null);
       }
     };
@@ -229,7 +230,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         const edges = new THREE.EdgesGeometry(geom, 32);
         const line = new THREE.LineSegments(
           edges,
-          new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.55 })
+          new THREE.LineBasicMaterial({ color: 0x09090b, transparent: true, opacity: 0.5 })
         );
         line.position.copy(mesh.position);
         line.rotation.copy(mesh.rotation);
@@ -264,6 +265,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   }, [instances, meshes, explodePct, showEdges]);
 
   const setCameraPreset = (preset: "iso" | "front" | "top" | "right" | "fit") => {
+    setActiveView(preset);
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
@@ -288,25 +290,37 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     ctrl.update();
   };
 
+  const cameraViews: { id: "iso" | "front" | "top" | "right" | "fit"; label: string }[] = [
+    { id: "iso", label: "Iso" },
+    { id: "front", label: "Front" },
+    { id: "top", label: "Top" },
+    { id: "right", label: "Right" },
+    { id: "fit", label: "Fit" },
+  ];
+
   return (
     <div className="viewport-wrap" ref={hostRef}>
       <div className="viewport-hud-top">
         <div className="hud-bar">
-          {(["iso", "front", "top", "right", "fit"] as const).map((v) => (
-            <button key={v} className="hud-btn" onClick={() => setCameraPreset(v)}>
-              {v.toUpperCase()}
+          {cameraViews.map((v) => (
+            <button
+              key={v.id}
+              className={`hud-btn ${activeView === v.id ? "active" : ""}`}
+              onClick={() => setCameraPreset(v.id)}
+            >
+              {v.label}
             </button>
           ))}
         </div>
         <div className="hud-bar">
-          <span className="hud-btn" style={{ color: "#e2e8f0", cursor: "default" }}>
-            {selectedLabel}
-          </span>
+          <span className="hud-readout">{selectedLabel}</span>
         </div>
       </div>
       <div className="viewport-hud-bottom">
-        <div className="hud-bar" style={{ fontSize: "11px", color: "#94a3b8" }}>
-          Orbit: Left Drag · Pan: Right Drag · Zoom: Scroll · Z-Up CAD Coordinates (mm)
+        <div className="hud-bar">
+          <span className="hud-readout">
+            Left drag orbit · Right drag pan · Scroll zoom · Z-up mm
+          </span>
         </div>
       </div>
     </div>

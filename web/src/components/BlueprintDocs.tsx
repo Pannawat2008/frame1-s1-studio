@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, Download, FileCode2, Server } from "lucide-react";
+import { AlertTriangle, Download, FileCode2 } from "lucide-react";
 import { CatalogBundle, exportProfileDxfText, triggerDownload } from "../engine/cadEngine";
 
 interface BlueprintDocsProps {
@@ -20,22 +20,27 @@ export const BlueprintDocs: React.FC<BlueprintDocsProps> = ({ catalog, axumConne
   return (
     <div className="docs-scroll">
       <div className="warning-banner">
-        <AlertTriangle size={15} style={{ verticalAlign: "-3px", marginRight: 6 }} />
-        <strong>Engineering Compatibility & DFM Notes:</strong> {p.hardware_note} {p.dfm_note}
+        <AlertTriangle size={16} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: 2, color: "var(--warning)" }} />
+        <div>
+          Compatibility and DFM notes: {p.hardware_note} {p.dfm_note}
+        </div>
       </div>
 
       <div className="section-card">
         <div className="section-title">
-          <span>Frame1-S1 2D Flat Dimensioned Blueprint (Third-Angle, Scale 5:1, ISO A4)</span>
+          <span>Frame1-S1 2D flat dimensioned blueprint (Third-Angle, 5:1, ISO A4)</span>
           <div style={{ display: "flex", gap: 8 }}>
             <a className="btn btn-chip" href={blueprintSvgUrl} download="Frame1-S1_blueprint.svg">
-              <Download size={13} /> SVG
+              <Download size={16} strokeWidth={1.5} />
+              SVG
             </a>
             <button className="btn btn-chip" onClick={handleDxf}>
-              <Download size={13} /> DXF (1:1)
+              <Download size={16} strokeWidth={1.5} />
+              DXF (1:1)
             </button>
             <a className="btn btn-chip" href={masterStepUrl} download="Frame1-S1.step">
-              <FileCode2 size={13} /> Master STEP
+              <FileCode2 size={16} strokeWidth={1.5} />
+              Master STEP
             </a>
           </div>
         </div>
@@ -44,47 +49,47 @@ export const BlueprintDocs: React.FC<BlueprintDocsProps> = ({ catalog, axumConne
         </div>
       </div>
 
-      <div className="btn-grid">
+      <div className="docs-grid">
         <div className="section-card">
           <div className="section-title">
-            <span>OCCT 8.0.1 Verified Profile Metrology</span>
+            <span>OCCT 8.0.1 verified profile metrology</span>
           </div>
           <table className="data-table">
             <tbody>
               <tr>
-                <td>Outer Envelope / Corner Radius</td>
-                <td style={{ fontWeight: 700 }}>
+                <td>Outer envelope / corner radius</td>
+                <td className="num">
                   {p.width_mm.toFixed(2)} × {p.width_mm.toFixed(2)} mm (R{p.outer_corner_r_mm.toFixed(2)})
                 </td>
               </tr>
               <tr>
-                <td>T-Slot Mouth / Lip Depth</td>
-                <td style={{ fontWeight: 700 }}>
+                <td>T-slot mouth / lip depth</td>
+                <td className="num">
                   {p.slot_mouth_mm.toFixed(2)} mm / {p.slot_lip_depth_mm.toFixed(2)} mm
                 </td>
               </tr>
               <tr>
-                <td>T-Slot Cavity / Root Fillet</td>
-                <td style={{ fontWeight: 700 }}>
+                <td>T-slot cavity / root fillet</td>
+                <td className="num">
                   {p.slot_cavity_w_mm.toFixed(2)} × {p.slot_cavity_d_mm.toFixed(2)} mm (R
                   {p.slot_fillet_r_mm.toFixed(2)})
                 </td>
               </tr>
               <tr>
-                <td>45° Diamond Bore / Min Web</td>
-                <td style={{ fontWeight: 700 }}>
-                  {p.bore_across_flats_mm.toFixed(3)} mm flats / {p.min_web_mm.toFixed(3)} mm web
+                <td>45° diamond bore / min web</td>
+                <td className="num">
+                  {p.bore_across_flats_mm.toFixed(3)} mm / {p.min_web_mm.toFixed(3)} mm
                 </td>
               </tr>
               <tr>
-                <td>Cross-Section Area / Ixx = Iyy</td>
-                <td style={{ fontWeight: 700 }}>
+                <td>Cross-section area / Ixx = Iyy</td>
+                <td className="num">
                   {p.area_mm2.toFixed(2)} mm² / {p.ixx_mm4.toFixed(2)} mm⁴
                 </td>
               </tr>
               <tr>
-                <td>Section Modulus / Radius of Gyration</td>
-                <td style={{ fontWeight: 700 }}>
+                <td>Section modulus / radius of gyration</td>
+                <td className="num">
                   {p.wxx_mm3.toFixed(2)} mm³ / {p.radius_gyration_mm.toFixed(3)} mm
                 </td>
               </tr>
@@ -94,17 +99,17 @@ export const BlueprintDocs: React.FC<BlueprintDocsProps> = ({ catalog, axumConne
 
         <div className="section-card">
           <div className="section-title">
-            <span>
-              <Server size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              Rust Hybrid Architecture (WASM + Axum REST API)
-            </span>
+            <span>Rust hybrid architecture (WASM + Axum REST API)</span>
           </div>
-          <div style={{ fontSize: 12, color: "#cbd5e1", lineHeight: 1.5 }}>
-            Active Web Mode: <strong>Rust WebAssembly (`frame-wasm`)</strong> running locally in
-            your browser. Native Axum API (`http://127.0.0.1:3001`):{" "}
-            <strong style={{ color: axumConnected ? "#34d399" : "#94a3b8" }}>
-              {axumConnected ? "CONNECTED" : "OFFLINE (Optional for GitHub Pages)"}
-            </strong>
+          <div className="note-copy">
+            Web engine: <span className="mono">frame-wasm</span> running locally in browser. Native
+            Axum server (<span className="mono">127.0.0.1:3001</span>):{" "}
+            <span
+              className="mono"
+              style={{ color: axumConnected ? "var(--positive)" : "var(--text-muted)" }}
+            >
+              {axumConnected ? "connected" : "offline"}
+            </span>
           </div>
           <table className="data-table">
             <thead>
@@ -116,39 +121,41 @@ export const BlueprintDocs: React.FC<BlueprintDocsProps> = ({ catalog, axumConne
             <tbody>
               <tr>
                 <td>
-                  <code>GET /api/health</code>
+                  <code className="mono">GET /api/health</code>
                 </td>
-                <td>Rust backend health, OCCT constants & STEP count</td>
+                <td>Rust backend health, OCCT constants and STEP count</td>
               </tr>
               <tr>
                 <td>
-                  <code>GET /api/catalog</code>
+                  <code className="mono">GET /api/catalog</code>
                 </td>
-                <td>All 7 modular parts & material catalog</td>
+                <td>All {catalog.parts.length} modular parts and material catalog</td>
               </tr>
               <tr>
                 <td>
-                  <code>POST /api/frame/build</code>
+                  <code className="mono">POST /api/frame/build</code>
                 </td>
-                <td>6-side frame instances, cut-list, BOM & mechanics</td>
+                <td>6-side frame instances, cut-list, BOM and mechanics</td>
               </tr>
               <tr>
                 <td>
-                  <code>POST /api/frame/export.stl</code>
+                  <code className="mono">POST /api/frame/export.stl</code>
                 </td>
                 <td>Merged binary STL of full 3D frame assembly</td>
               </tr>
               <tr>
                 <td>
-                  <code>POST /api/frame/print-plate.stl</code>
+                  <code className="mono">POST /api/frame/print-plate.stl</code>
                 </td>
                 <td>Auto-packed zero-support FDM connector plate STL</td>
               </tr>
               <tr>
                 <td>
-                  <code>GET /api/parts/{"{id}"}/{"{stl|print.stl|fdm|dxf|step|blueprint.svg}"}</code>
+                  <code className="mono">
+                    GET /api/parts/{"{id}"}/{"{stl|print.stl|fdm|dxf|step|blueprint.svg}"}
+                  </code>
                 </td>
-                <td>Parametric CAD, FDM audit &amp; blueprint stream per part</td>
+                <td>Parametric CAD, FDM audit and blueprint stream per part</td>
               </tr>
             </tbody>
           </table>
